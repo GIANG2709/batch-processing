@@ -1,28 +1,63 @@
-# Batch Processing
+# Batch Processing voi Spring Batch, Job Scheduling va S3 File Input
 
-Project demo:
+Repository nay dung de nop bai thuc tap ve chu de:
 
-- Phan 1: doc file CSV hoac Excel tu Amazon S3.
-- Phan 2: xu ly du lieu theo batch bang Spring Batch.
-- Phan 3: lap lich chay batch job tu dong bang `@Scheduled`.
-- Phan 4: export ket qua xu ly ra file CSV.
+> Batch Processing voi Spring Batch + Job Scheduling + S3 File Input
 
-## Chay ung dung
+## Yeu cau de bai
+
+| Yeu cau | Trang thai |
+|---|---|
+| Doc file CSV/Excel tu S3 | Da ho tro |
+| Xu ly batch: import, phan tich, thong ke | Da ho tro |
+| Lap lich job voi `@Scheduled` hoac Spring Batch | Da ho tro |
+| Ghi ket qua ra DB hoac file | Da ho tro |
+
+## Chuc nang chinh
+
+- Doc file `.csv`, `.xls`, `.xlsx` tu Amazon S3.
+- Ho tro demo local bang file mau trong `src/main/resources/sample/students.csv`.
+- Chay Spring Batch job de import va xu ly tung record.
+- Kiem tra record hop le:
+  - `VALID`: tat ca cot deu co du lieu.
+  - `INVALID`: co cot bi rong.
+- Luu ket qua xu ly vao H2 database.
+- Thong ke tong so dong, so dong hop le, so dong khong hop le.
+- Export ket qua xu ly ra file CSV.
+- Lap lich chay job tu dong bang `@Scheduled`.
+- Co dashboard web tai `http://localhost:8080`.
+
+## Cong nghe su dung
+
+- Java 17+
+- Spring Boot
+- Spring Batch
+- Spring Data JPA
+- Spring Scheduling
+- AWS SDK for S3
+- Apache Commons CSV
+- Apache POI
+- H2 Database
+- HTML, CSS, JavaScript
+
+## Cach chay ung dung
+
+Chay bang Maven:
 
 ```bash
 mvn spring-boot:run
+```
+
+Neu dung Maven Daemon:
+
+```powershell
+mvnd spring-boot:run
 ```
 
 Ung dung chay tai:
 
 ```http
 http://localhost:8080
-```
-
-Dashboard giao dien:
-
-```http
-http://localhost:8080/
 ```
 
 H2 console:
@@ -45,45 +80,47 @@ Project co san file mau:
 src/main/resources/sample/students.csv
 ```
 
-Chay batch voi file local trong classpath:
+Tren dashboard, nhap key:
+
+```text
+classpath:sample/students.csv
+```
+
+Sau do bam **Run Batch**.
+
+API chay batch voi file mau:
 
 ```powershell
 Invoke-RestMethod -Method Post "http://localhost:8080/api/batch/import-s3-file?key=classpath:sample/students.csv"
 ```
 
-Chay batch voi file Excel mau duoc tao bang Apache POI:
+API chay batch voi file Excel demo:
 
 ```powershell
 Invoke-RestMethod -Method Post "http://localhost:8080/api/batch/import-s3-file?key=sample:students.xlsx"
 ```
 
-Kiem tra du lieu da ghi vao H2:
-
-```sql
-SELECT * FROM PROCESSED_RECORDS;
-```
-
-Xem thong ke:
-
-```http
-GET http://localhost:8080/api/batch/statistics?key=classpath:sample/students.csv
-```
-
-Export ket qua ra CSV:
-
-```http
-GET http://localhost:8080/api/batch/export?key=classpath:sample/students.csv
-```
-
 ## Cau hinh S3 that
 
-Ung dung dung AWS SDK credential provider mac dinh, nen co the cau hinh bang environment variables:
+Ung dung dung AWS SDK credential provider mac dinh. Cau hinh bang environment variables:
 
 ```bash
 AWS_ACCESS_KEY_ID=your-access-key
 AWS_SECRET_ACCESS_KEY=your-secret-key
 AWS_REGION=ap-southeast-1
 AWS_S3_BUCKET=your-bucket-name
+```
+
+Vi du file tren S3 co object key:
+
+```text
+input/students.csv
+```
+
+Thi tren dashboard nhap:
+
+```text
+input/students.csv
 ```
 
 API doc file tu S3:
@@ -98,33 +135,17 @@ API chay batch tu S3:
 POST http://localhost:8080/api/batch/import-s3-file?key=input/students.csv
 ```
 
-Ho tro file:
+## Cac API chinh
 
-- `.csv`
-- `.xls`
-- `.xlsx`
+| Method | Endpoint | Mo ta |
+|---|---|---|
+| `GET` | `/api/s3/files/read?key=...` | Doc va parse file CSV/Excel |
+| `POST` | `/api/batch/import-s3-file?key=...` | Chay batch job |
+| `GET` | `/api/batch/processed-records?key=...` | Xem ket qua da xu ly |
+| `GET` | `/api/batch/statistics?key=...` | Xem thong ke |
+| `GET` | `/api/batch/export?key=...` | Export ket qua ra CSV |
 
-## Logic xu ly batch
-
-Moi record se duoc xu ly nhu sau:
-
-- Neu tat ca cot deu co du lieu: `VALID`
-- Neu co cot rong: `INVALID`
-- Luu them so dong, so cot, thoi gian xu ly va du lieu goc dang JSON
-
-Xem ket qua da xu ly:
-
-```http
-GET http://localhost:8080/api/batch/processed-records?key=input/students.csv
-```
-
-Xem thong ke xu ly:
-
-```http
-GET http://localhost:8080/api/batch/statistics?key=input/students.csv
-```
-
-## Lap lich chay batch tu dong
+## Lap lich job tu dong
 
 Scheduler mac dinh dang tat de tranh tu goi S3 khi chua cau hinh AWS.
 
@@ -136,4 +157,15 @@ BATCH_SCHEDULER_S3_KEY=input/students.csv
 BATCH_SCHEDULER_CRON=0 */5 * * * *
 ```
 
-Cron mac dinh `0 */5 * * * *` nghia la chay moi 5 phut.
+Cron mac dinh:
+
+```text
+0 */5 * * * *
+```
+
+Nghia la chay moi 5 phut.
+
+## Ghi chu ve du lieu
+
+- Cot `ROW` tren dashboard la so thu tu dong du lieu, khong tinh header.
+- Khi chay lai batch voi cung mot file, du lieu cu cua file do se duoc xoa truoc khi import lai de tranh trung lap.
